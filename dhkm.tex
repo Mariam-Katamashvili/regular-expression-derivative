@@ -885,6 +885,15 @@ p+ \dfrac{(1-p)(b-p)}{a-p} & \mbox{otherwise.}
 \end{enumerate} 
 \end{proposition}
 \begin{proof}
+\begin{sloppypar}\raggedright
+Proved in \path{coq/src/SimilarityRelations.v}, theorems
+\path{resid_is_residuum} and \path{resid_unique} (item 1),
+\path{resid_mono_r} and \path{resid_antimono_l} (item 2),
+\path{resid_self}, \path{resid_1r} and \path{resid_1l} (item 3),
+\path{le_resid} (item 4), \path{resid_eq1P} (item 5),
+\path{tn_le_l} and \path{tn_le_min} (item 6), \path{resid_curry} (item 7),
+\path{tn_resid_le} and \path{tn_resid_le_min} (item 8)~\cite{OurRocqRepo}.
+\end{sloppypar}
 Items (1)--(5) follow from the adjunction of Definition~\ref{residuum}; \eg for (5),
 $1\leq a\Rightarrow b$ iff $1\otimes a \leq b$, and $1\otimes a=a$. Item (6) follows from
 monotonicity of $\otimes$ and its identity, and (7) from the adjunction. For (8),

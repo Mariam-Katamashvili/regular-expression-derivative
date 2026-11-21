@@ -54,7 +54,9 @@ The following table maps the main definitions, lemmas, propositions, and theorem
 
 | Paper item | Rocq formalization |
 |---|---|
-| Definition (Appendix): T-norm (left-continuous) | `coq/src/SimilarityRelations.v`, record `tnorm` (left-continuity: field `tn_lcont`); supporting proofs `tn_mono_r`, `tn_mono2`, `tn_idem_le`, `tn_le_l`, `tn_le_r`, `tn_0l`, `tn_0r`, `tn_shuffle`, `tn_idem_min` |
+| Definition (Appendix): T-norm (left-continuous) | `coq/src/SimilarityRelations.v`, record `tnorm` (left-continuity: field `tn_lcont`); supporting proofs `tn_mono_r`, `tn_mono2`, `tn_idem_le`, `tn_le_l`, `tn_le_r`, `tn_0l`, `tn_0r`, `tn_shuffle`, `tn_idem_min`, `tn_cut_split` |
+| Definition (Appendix): Residuum | `coq/src/SimilarityRelations.v`, definition `is_residuum` |
+| Proposition A.1: properties of the residuum `a ⇒ b := sup{c ∣ a ⊗ c ≤ b}` | `coq/src/SimilarityRelations.v`, definition `resid` (via `resid_set` and the completeness axiom), adjunction `residP` (uses left-continuity); theorems `resid_is_residuum`, `resid_unique` (item 1), `resid_mono_r`, `resid_antimono_l` (item 2), `resid_self`, `resid_1r`, `resid_1l` (item 3), `le_resid` (item 4), `resid_eq1P` (item 5), `tn_le_l`, `tn_le_min` (item 6), `resid_curry` (item 7), `tn_resid_le`, `tn_resid_le_min` (item 8) |
 | Definition: Fuzzy relation, cut, T-similarity, Gödelian | `coq/src/SimilarityRelations.v`, definitions `fuzzy_rel`, `cut_value`, `mu_cut`, `is_T_similarity`, `is_godelian`; the paper's min-based Gödelian definition is `is_godelian_min`, shown equivalent by `is_godelian_minP` |
 | Lemma: μ-cuts of T-similarity relations are equivalences | `coq/src/SimilarityRelations.v`, proofs `T_equivalence_idem` (item 1), `T_equivalence_godelian` (item 2) |
 | Definition: T-similarity on Regular Expressions - General T-norm | `coq/src/SimilarityRelations.v`, definition `RE`; star clause via `tpow`, `InfN`; clause equations `RE_refl`, `RE_Char`, `RE_Alt`, `RE_Seq`, `RE_Star`, `RE_otherwise`; supporting proofs `RE_range`, `InfN_lower`, `InfN_greatest` |

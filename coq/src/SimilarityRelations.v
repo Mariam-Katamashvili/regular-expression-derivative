@@ -273,6 +273,197 @@ Module SimilarityRelations (X : SYM).
         rewrite -Hy_eq (tn_0r Hx) in Hpos.
         lra.
     Qed.
+
+    (* ============================================================ *)
+    (* Proposition A.1: the residuum of a left-continuous T-norm    *)
+    (* ============================================================ *)
+
+    Definition resid_set (a b : simval) : simval -> Prop :=
+      fun c => in01 c /\ T a c <= b.
+
+    Lemma resid_set_bound (a b : simval) : bound (resid_set a b).
+    Proof. by exists 1 => c [[_ Hc1] _]. Qed.
+
+    (* Proposition A.1(1): a => b := sup {c | a ⊗ c <= b} *)
+    Definition resid (a b : simval) : simval :=
+      match excluded_middle_informative (exists c, resid_set a b c) with
+      | left Hne => proj1_sig (completeness _ (resid_set_bound a b) Hne)
+      | right _ => 0
+      end.
+
+    Lemma resid_lub (a b : simval) :
+      in01 a -> in01 b -> is_lub (resid_set a b) (resid a b).
+    Proof.
+      move=> Ha [Hb0 _].
+      rewrite /resid; case: excluded_middle_informative => [Hne|Hne].
+      - by case: (completeness _ _ _).
+      - exfalso; apply: Hne; exists 0; split; first by split; lra.
+        by rewrite (tn_0r Ha).
+    Qed.
+
+    Lemma resid_in01 (a b : simval) : in01 a -> in01 b -> in01 (resid a b).
+    Proof.
+      move=> Ha Hb; have [Hup Hleast] := resid_lub Ha Hb.
+      split.
+      - apply: Hup; split; first by split; lra.
+        by rewrite (tn_0r Ha); case: Hb.
+      - by apply: Hleast => c [[_ Hc1] _].
+    Qed.
+
+    (* the adjunction: a ⊗ c <= b iff c <= a => b; left-continuity gives
+       the direction from right to left *)
+    Lemma residP (a b c : simval) :
+      in01 a -> in01 b -> in01 c -> T a c <= b <-> c <= resid a b.
+    Proof.
+      move=> Ha Hb Hc; have [Hup Hleast] := resid_lub Ha Hb; split.
+      - by move=> H; apply: Hup.
+      - move=> Hle.
+        case: (Req_dec c 0) => [->|Hc0]; first by rewrite (tn_0r Ha); case: Hb.
+        have Hcpos : 0 < c by case: Hc => ? _; lra.
+        apply: (@tn_lcont T a c b Ha Hc Hcpos) => z [Hz0 Hzc].
+        (* some element of the set lies above z, since z < c <= a => b *)
+        case: (excluded_middle_informative
+                 (exists c', resid_set a b c' /\ z < c')) =>
+          [[c' [[Hc' Hac'] Hzc']]|Hno].
+        + have Hz01 : in01 z by split; [|case: Hc'; lra].
+          apply: (Rle_trans _ _ _ _ Hac').
+          exact: (tn_mono_r Hz01 Hc' Ha (Rlt_le _ _ Hzc')).
+        + have Hz : is_upper_bound (resid_set a b) z.
+          { move=> c' Hc'; apply: Rnot_lt_le => Hlt; apply: Hno; by exists c'. }
+          have := Hleast _ Hz; lra.
+    Qed.
+
+    (* Definition A.3: I is a residuum of T *)
+    Definition is_residuum (I : simval -> simval -> simval) : Prop :=
+      (forall a b, in01 a -> in01 b -> in01 (I a b)) /\
+      (forall a b c, in01 a -> in01 b -> in01 c -> T a b <= c <-> a <= I b c).
+
+    (* two values in [0,1] with the same lower bounds in [0,1] are equal *)
+    Lemma le_ext01 (y z : simval) :
+      in01 y -> in01 z -> (forall x, in01 x -> x <= y <-> x <= z) -> y = z.
+    Proof.
+      move=> Hy Hz H; apply: Rle_antisym.
+      - exact: (proj1 (H y Hy) (Rle_refl y)).
+      - exact: (proj2 (H z Hz) (Rle_refl z)).
+    Qed.
+
+    (* Proposition A.1(1): resid is a residuum, and the only one *)
+    Theorem resid_is_residuum : is_residuum resid.
+    Proof.
+      split; first exact: resid_in01.
+      move=> a b c Ha Hb Hc.
+      rewrite (@tn_comm T a b Ha Hb).
+      exact: residP.
+    Qed.
+
+    Theorem resid_unique (I : simval -> simval -> simval) :
+      is_residuum I -> forall a b, in01 a -> in01 b -> I a b = resid a b.
+    Proof.
+      move=> [HI Hadj] a b Ha Hb.
+      apply: le_ext01; [exact: HI | exact: resid_in01 |] => x Hx.
+      rewrite -(Hadj x a b Hx Ha Hb) (@tn_comm T x a Hx Ha).
+      exact: residP.
+    Qed.
+
+    (* Proposition A.1(8): a ⊗ (a => b) <= b, hence <= min{a,b} *)
+    Lemma tn_resid_le (a b : simval) : in01 a -> in01 b -> T a (resid a b) <= b.
+    Proof.
+      move=> Ha Hb.
+      exact: (proj2 (residP Ha Hb (resid_in01 Ha Hb)) (Rle_refl _)).
+    Qed.
+
+    Lemma tn_resid_le_min (a b : simval) :
+      in01 a -> in01 b -> T a (resid a b) <= smin a b.
+    Proof.
+      move=> Ha Hb.
+      exact: le_smin (tn_le_l Ha (resid_in01 Ha Hb)) (tn_resid_le Ha Hb).
+    Qed.
+
+    (* Proposition A.1(2): => is monotone in its second argument and
+       anti-monotone in its first *)
+    Lemma resid_mono_r (a b b' : simval) :
+      in01 a -> in01 b -> in01 b' -> b <= b' -> resid a b <= resid a b'.
+    Proof.
+      move=> Ha Hb Hb' Hbb'.
+      apply/(residP Ha Hb' (resid_in01 Ha Hb)).
+      exact: (Rle_trans _ _ _ (tn_resid_le Ha Hb) Hbb').
+    Qed.
+
+    Lemma resid_antimono_l (a a' b : simval) :
+      in01 a -> in01 a' -> in01 b -> a <= a' -> resid a' b <= resid a b.
+    Proof.
+      move=> Ha Ha' Hb Haa'.
+      have Hr := resid_in01 Ha' Hb.
+      apply/(residP Ha Hb Hr).
+      apply: (Rle_trans _ _ _ _ (tn_resid_le Ha' Hb)).
+      exact: (@tn_mono T a a' _ Ha Ha' Hr Haa').
+    Qed.
+
+    (* Proposition A.1(3): a => a = a => 1 = 1 and 1 => a = a *)
+    Lemma resid_self (a : simval) : in01 a -> resid a a = 1.
+    Proof.
+      move=> Ha; have H1 : in01 1 by split; lra.
+      apply: Rle_antisym; first by case: (resid_in01 Ha Ha).
+      apply/(residP Ha Ha H1).
+      by rewrite (@tn_unit T a Ha); exact: Rle_refl.
+    Qed.
+
+    Lemma resid_1r (a : simval) : in01 a -> resid a 1 = 1.
+    Proof.
+      move=> Ha; have H1 : in01 1 by split; lra.
+      apply: Rle_antisym; first by case: (resid_in01 Ha H1).
+      apply/(residP Ha H1 H1).
+      by rewrite (@tn_unit T a Ha); case: Ha.
+    Qed.
+
+    Lemma resid_1l (a : simval) : in01 a -> resid 1 a = a.
+    Proof.
+      move=> Ha; have H1 : in01 1 by split; lra.
+      apply: le_ext01; [exact: resid_in01 | exact: Ha |] => x Hx.
+      rewrite -(residP H1 Ha Hx) (@tn_comm T 1 x H1 Hx) (@tn_unit T x Hx).
+      exact: iff_refl.
+    Qed.
+
+    (* Proposition A.1(4): a <= b => a *)
+    Lemma le_resid (a b : simval) : in01 a -> in01 b -> a <= resid b a.
+    Proof.
+      move=> Ha Hb.
+      apply/(residP Hb Ha Ha).
+      exact: tn_le_r.
+    Qed.
+
+    (* Proposition A.1(5): a <= b iff a => b = 1 *)
+    Lemma resid_eq1P (a b : simval) : in01 a -> in01 b -> a <= b <-> resid a b = 1.
+    Proof.
+      move=> Ha Hb; have H1 : in01 1 by split; lra.
+      split => [Hab|H].
+      - apply: Rle_antisym; first by case: (resid_in01 Ha Hb).
+        apply/(residP Ha Hb H1).
+        by rewrite (@tn_unit T a Ha).
+      - have : 1 <= resid a b by rewrite H; exact: Rle_refl.
+        move/(residP Ha Hb H1).
+        by rewrite (@tn_unit T a Ha).
+    Qed.
+
+    (* Proposition A.1(6): a ⊗ b <= min{a,b} (a ⊗ b <= a is tn_le_l) *)
+    Lemma tn_le_min (a b : simval) : in01 a -> in01 b -> T a b <= smin a b.
+    Proof. move=> Ha Hb; exact: le_smin (tn_le_l Ha Hb) (tn_le_r Ha Hb). Qed.
+
+    (* Proposition A.1(7): (a ⊗ b) => c = a => (b => c) *)
+    Lemma resid_curry (a b c : simval) :
+      in01 a -> in01 b -> in01 c -> resid (T a b) c = resid a (resid b c).
+    Proof.
+      move=> Ha Hb Hc.
+      have Hab := @tn_in01 T a b Ha Hb.
+      have Hbc := resid_in01 Hb Hc.
+      apply: le_ext01; [exact: resid_in01 | exact: resid_in01 |] => x Hx.
+      have Hax := @tn_in01 T a x Ha Hx.
+      rewrite -(residP Hab Hc Hx) -(residP Ha Hbc Hx) -(residP Hb Hc Hax).
+      have -> : T (T a b) x = T b (T a x).
+      { rewrite (@tn_assoc T a b x Ha Hb Hx) (@tn_comm T b x Hb Hx).
+        by rewrite -(@tn_assoc T a x b Ha Hx Hb) (@tn_comm T _ b Hax Hb). }
+      exact: iff_refl.
+    Qed.
   End TNormFacts.
 
   (* ============================================================ *)
