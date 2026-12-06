@@ -33,6 +33,75 @@ Module RegexSemantics (X : SYM).
   | RestrictedStar  : forall r,
       restricted_regex r -> restricted_regex (Star r).
 
+  (* Decidable structural equality on regexes. *)
+  Fixpoint eq_regex (r s : regex) : bool :=
+    match r, s with
+    | Empty, Empty => true
+    | Eps,   Eps   => true
+    | Char a, Char b => a == b
+    | Alt r1 r2, Alt s1 s2 => eq_regex r1 s1 && eq_regex r2 s2
+    | Seq r1 r2, Seq s1 s2 => eq_regex r1 s1 && eq_regex r2 s2
+    | Star r1, Star s1 => eq_regex r1 s1
+    | And r1 r2, And s1 s2 => eq_regex r1 s1 && eq_regex r2 s2
+    | Neg  r1, Neg  s1 => eq_regex r1 s1
+    | _, _ => false
+    end.
+
+  (* If the executable structural equality test returns true, the two regexes
+     are literally the same Coq value. *)
+  Lemma eq_regex_sound : forall r s, eq_regex r s -> r = s.
+  Proof.
+    elim=> [| |a |r1 IH1 r2 IH2 |r1 IH1 r2 IH2 |r IH |r1 IH1 r2 IH2 |r IH]
+          [| |b |s1 s2 |s1 s2 |s |s1 s2 |s] //= H.
+    - by move/eqP: H => ->.
+    - move/andP: H => [H1 H2].
+      have -> : r1 = s1 := IH1 _ H1.
+      have -> : r2 = s2 := IH2 _ H2.
+      by [].
+    - move/andP: H => [H1 H2].
+      have -> : r1 = s1 := IH1 _ H1.
+      have -> : r2 = s2 := IH2 _ H2.
+      by [].
+    - by have -> : r = s := IH _ H.
+    - move/andP: H => [H1 H2].
+      have -> : r1 = s1 := IH1 _ H1.
+      have -> : r2 = s2 := IH2 _ H2.
+      by [].
+    - by have -> : r = s := IH _ H.
+  Qed.
+
+  (* Every regex is structurally equal to itself according to eq_regex. *)
+  Lemma eq_regex_refl : forall r, eq_regex r r.
+  Proof.
+    elim=> [| |a |r1 IH1 r2 IH2 |r1 IH1 r2 IH2 |r IH |r1 IH1 r2 IH2 |r IH] /=;
+      by rewrite ?eqxx ?IH ?IH1 ?IH2.
+  Qed.
+
+  (* Literal Coq equality implies that the executable equality test succeeds. *)
+  Lemma eq_regex_complete : forall r s, r = s -> eq_regex r s.
+  Proof.
+    move=> r s ->.
+    exact: eq_regex_refl.
+  Qed.
+
+  Lemma eq_regexP : Equality.axiom eq_regex.
+  Proof.
+    move=> r s; apply: (iffP idP); [exact: eq_regex_sound | exact: eq_regex_complete].
+  Qed.
+
+  (* regex is an eqType, with eq_regex as its equality test: this gives == and
+     \in on regexes and on lists of regexes. *)
+  Canonical regex_eqMixin := Equality.Mixin eq_regexP.
+  Canonical regex_eqType := Equality.Pack (Equality.Class regex_eqMixin).
+
+  (* The sum of a list of regexes, right-associated; the empty sum is Empty. *)
+  Fixpoint mkPlus_list (xs : seq regex) : regex :=
+    match xs with
+    | [::] => Empty
+    | [:: r] => r
+    | r :: rs => Alt r (mkPlus_list rs)
+    end.
+
   (* Local names for words and languages over the current alphabet A. *)
   Definition word := Languages.word A.
   Definition language := Languages.language A.

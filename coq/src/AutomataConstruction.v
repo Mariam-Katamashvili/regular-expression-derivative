@@ -14,38 +14,7 @@ Unset Printing Implicit Defensive.
 Module AutomataConstruction (X : OFINSYM).
   Import X.
 
-  Module Export D := Derivatives X.
-  Module CC := CanonicalizationCorrectness X.
-
-  Fixpoint to_c_regex (r : regex) : CC.C.RS.regex :=
-    match r with
-    | Empty      => CC.C.RS.Empty
-    | Eps        => CC.C.RS.Eps
-    | Char a     => CC.C.RS.Char a
-    | Alt r1 r2  => CC.C.RS.Alt (to_c_regex r1) (to_c_regex r2)
-    | Seq r1 r2  => CC.C.RS.Seq (to_c_regex r1) (to_c_regex r2)
-    | Star r1    => CC.C.RS.Star (to_c_regex r1)
-    | And r1 r2  => CC.C.RS.And (to_c_regex r1) (to_c_regex r2)
-    | Neg r1     => CC.C.RS.Neg (to_c_regex r1)
-    end.
-
-  Fixpoint from_c_regex (r : CC.C.RS.regex) : regex :=
-    match r with
-    | CC.C.RS.Empty      => Empty
-    | CC.C.RS.Eps        => Eps
-    | CC.C.RS.Char a     => Char a
-    | CC.C.RS.Alt r1 r2  => Alt (from_c_regex r1) (from_c_regex r2)
-    | CC.C.RS.Seq r1 r2  => Seq (from_c_regex r1) (from_c_regex r2)
-    | CC.C.RS.Star r1    => Star (from_c_regex r1)
-    | CC.C.RS.And r1 r2  => And (from_c_regex r1) (from_c_regex r2)
-    | CC.C.RS.Neg r1     => Neg (from_c_regex r1)
-    end.
-
-  Definition canonize (r : regex) : regex :=
-    from_c_regex (CC.C.canonize (to_c_regex r)).
-
-  Definition regex_eqb (r s : regex) : bool :=
-    CC.C.eq_regex (to_c_regex r) (to_c_regex s).
+  Module Export CC := CanonicalizationCorrectness X.
 
   Definition canonical_derivative (a : A) (q : regex) : regex :=
     canonize (D_char a q).
@@ -62,10 +31,10 @@ Module AutomataConstruction (X : OFINSYM).
   }.
 
   Definition same_transition_key (q : state) (a : A) (t : transition) : bool :=
-    regex_eqb (source_state t) q && (transition_symbol t == a).
+    eq_regex (source_state t) q && (transition_symbol t == a).
 
   Fixpoint mem_state (q : state) (Q : seq state) : bool :=
-    if Q is q' :: Q' then regex_eqb q q' || mem_state q Q' else false.
+    if Q is q' :: Q' then eq_regex q q' || mem_state q Q' else false.
 
   Definition add_state (q : state) (Q : seq state) : seq state :=
     if mem_state q Q then Q else rcons Q q.

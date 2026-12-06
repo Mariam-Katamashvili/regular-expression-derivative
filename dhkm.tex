@@ -470,7 +470,7 @@ $L\subseteq\Sigma^*$ a regular language, and $u\in\Sigma^*$. Then:
   \item (regularity) $\partial_u(L)$ is regular;
   \item (semantic--syntactic correspondence~\cite{B64,Thiemann2016})
         $\mathcal{L}\bigl(\mathcal{D}_{u}(r)\bigr)=\partial_{u}\bigl(\mathcal{L}(r)\bigr)$;
-\item (syntactic finiteness) the set of derivatives $\bigl\{\, \mathcal D_{u}(L) \mid u \in \Sigma^\star \bigr\}$ is
+\item (syntactic finiteness) the set of derivatives $\bigl\{\, \mathcal D_{u}(r) \mid u \in \Sigma^\star \bigr\}$ is
         finite up to canonicalization.
   \item (semantic finiteness) the set of derivatives $\bigl\{\, \partial_{u}(L) \mid u \in \Sigma^\star \bigr\}$ is
         finite.
@@ -481,7 +481,9 @@ $L\subseteq\Sigma^*$ a regular language, and $u\in\Sigma^*$. Then:
 Items 1--3 are proved in \path{coq/src/Derivatives.v}, theorems
 \path{D_eps_correct} (item 1), \path{derivative_regular} (item 2) and
 \path{D_correct} (item 3)~\cite{OurRocqRepo}.
-{\color{red} Items 4 and 5: no Rocq proof yet.}
+Item 4 is proved in \path{coq/src/CanonicalizationLaws.v}, theorem
+\path{D_finite}, and item 5 in \path{coq/src/DerivativeFiniteness.v}, theorem
+\path{dlang_finite}~\cite{OurRocqRepo}.
 \end{sloppypar}
 \end{proof}
 {\begin{remark}\em  {\bf On the number of derivatives}\ If we were to take derivatives up to semantic equivalence, then we would get that the cardinality of the sets in Theorem~\ref{the:derivative}.3 and .4 would be equal. But even if we take derivatives only up to canonical form, this is not the case. For example, consider the restricted regular expressions $a^\star

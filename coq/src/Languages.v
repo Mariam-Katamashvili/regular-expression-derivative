@@ -1,4 +1,5 @@
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
+From Stdlib Require List.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -449,4 +450,36 @@ Section Lang.
       by move: Hall; rewrite Hshape /= /void.
   Qed.
 
+  (* {ε} is a left unit and ∅ a left zero of concatenation. *)
+  Lemma conc_eps_l (L : language) : conc eps L =i L.
+  Proof.
+    move=> w; apply/idP/idP.
+    - move=> H; have [u [v [Huv [Hu Hv]]]] := concP H.
+      move: Hu; rewrite /eps.
+      move/eqP => Hu; subst u.
+      by rewrite cat0s in Huv; subst v.
+    - move=> Hw.
+      apply: concP_inv.
+      exists [::], w; split; first by [].
+      split; first by rewrite /eps eqxx.
+      exact Hw.
+  Qed.
+
+  Lemma conc_void_l (L : language) : conc void L =i void.
+  Proof.
+    move=> w; rewrite /void.
+    apply/negP => H.
+    have [u [v [_ [Hu _]]]] := concP H.
+    by rewrite /pred0 in Hu.
+  Qed.
+
 End Lang.
+
+(* Membership in a list, from mathcomp's \in to the standard library's List.In,
+   through a map. *)
+Lemma In_map_mem (T1 : eqType) (T2 : Type) (f : T1 -> T2) (x : T1) (l : seq T1) :
+  x \in l -> List.In (f x) (map f l).
+Proof.
+  elim: l => [|y l IH]; first by rewrite in_nil.
+  rewrite in_cons /= => /orP [/eqP ->|/IH H]; by [left|right].
+Qed.

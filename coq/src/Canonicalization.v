@@ -2,6 +2,9 @@ From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq.
 
 From regexderiv Require Import Alphabet.
 From regexderiv Require Import RegexSemantics.
+From regexderiv Require Import Nullable.
+From regexderiv Require Import Derivatives.
+From regexderiv Require Import DerivativeFiniteness.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -10,7 +13,9 @@ Unset Printing Implicit Defensive.
 Module Canonicalization (X : OSYM).
   Import X.
 
-  Module Export RS := RegexSemantics X.
+  (* Built on DerivativeFiniteness X (and so on Derivatives X), so that normal
+     forms and derivatives act on the same regex type. *)
+  Module Export DF := DerivativeFiniteness X.
 
   (* Small recognizers used by the normalization rules below. *)
   Definition isEmpty (r : regex) : bool :=
@@ -120,14 +125,7 @@ Module Canonicalization (X : OSYM).
 
 
   (* Rebuild normalized associative chains. Empty lists are the neutral elements
-     for the corresponding operators. *)
-  Fixpoint mkPlus_list (xs : seq regex) : regex :=
-    match xs with
-    | [::] => Empty
-    | [:: r] => r
-    | r :: rs => Alt r (mkPlus_list rs) (* right-associated *)
-    end.
-
+     for the corresponding operators. The chain for sums is mkPlus_list. *)
   Fixpoint mkConc_list (xs : seq regex) : regex :=
     match xs with
     | [::] => Eps
@@ -195,20 +193,6 @@ Module Canonicalization (X : OSYM).
     | Star r1   => mkStar (canonize r1)
     | And r1 r2 => mkAnd  (canonize r1) (canonize r2)
     | Neg r1    => mkNot  (canonize r1)
-    end.
-
-  (* Decidable structural equality for normalized regexes. *)
-  Fixpoint eq_regex (r s : regex) : bool :=
-    match r, s with
-    | Empty, Empty => true
-    | Eps,   Eps   => true
-    | Char a, Char b => a == b
-    | Alt r1 r2, Alt s1 s2 => eq_regex r1 s1 && eq_regex r2 s2
-    | Seq r1 r2, Seq s1 s2 => eq_regex r1 s1 && eq_regex r2 s2
-    | Star r1, Star s1 => eq_regex r1 s1
-    | And r1 r2, And s1 s2 => eq_regex r1 s1 && eq_regex r2 s2
-    | Neg  r1, Neg  s1 => eq_regex r1 s1
-    | _, _ => false
     end.
 
   Definition nf := canonize.

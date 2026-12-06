@@ -15,72 +15,7 @@ Unset Printing Implicit Defensive.
 Module Automata (X : OSYM).
   Import X.
 
-  Module Export D := Derivatives X.
-  Module CC := CanonicalizationCorrectness X.
-
-
-  Fixpoint to_c_regex (r : regex) : CC.C.RS.regex :=
-    match r with
-    | Empty      => CC.C.RS.Empty
-    | Eps        => CC.C.RS.Eps
-    | Char a     => CC.C.RS.Char a
-    | Alt r1 r2  => CC.C.RS.Alt (to_c_regex r1) (to_c_regex r2)
-    | Seq r1 r2  => CC.C.RS.Seq (to_c_regex r1) (to_c_regex r2)
-    | Star r1    => CC.C.RS.Star (to_c_regex r1)
-    | And r1 r2  => CC.C.RS.And (to_c_regex r1) (to_c_regex r2)
-    | Neg r1     => CC.C.RS.Neg (to_c_regex r1)
-    end.
-
-  Fixpoint from_c_regex (r : CC.C.RS.regex) : regex :=
-    match r with
-    | CC.C.RS.Empty      => Empty
-    | CC.C.RS.Eps        => Eps
-    | CC.C.RS.Char a     => Char a
-    | CC.C.RS.Alt r1 r2  => Alt (from_c_regex r1) (from_c_regex r2)
-    | CC.C.RS.Seq r1 r2  => Seq (from_c_regex r1) (from_c_regex r2)
-    | CC.C.RS.Star r1    => Star (from_c_regex r1)
-    | CC.C.RS.And r1 r2  => And (from_c_regex r1) (from_c_regex r2)
-    | CC.C.RS.Neg r1     => Neg (from_c_regex r1)
-    end.
-
-  Lemma to_c_regex_correct (r : regex) (w : word) :
-    CC.C.RS.den (to_c_regex r) w = (w \in r).
-  Proof.
-    elim: r w => [| |a |r1 IH1 r2 IH2 |r1 IH1 r2 IH2 |r IH |r1 IH1 r2 IH2 |r IH] w //=.
-    - exact: (congr2 orb (IH1 w) (IH2 w)).
-    - exact: (Languages.conc_ext (A:=A) IH1 IH2 w).
-    - exact: (Languages.star_ext (A:=A) IH w).
-    - exact: (congr2 andb (IH1 w) (IH2 w)).
-    - exact: (congr1 negb (IH w)).
-  Qed.
-
-  Lemma from_c_regex_correct (r : CC.C.RS.regex) (w : word) :
-    (w \in from_c_regex r) = CC.C.RS.den r w.
-  Proof.
-    elim: r w => [| |a |r1 IH1 r2 IH2 |r1 IH1 r2 IH2 |r IH |r1 IH1 r2 IH2 |r IH] w //=.
-    - exact: (congr2 orb (IH1 w) (IH2 w)).
-    - exact: (Languages.conc_ext (A:=A) IH1 IH2 w).
-    - exact: (Languages.star_ext (A:=A) IH w).
-    - exact: (congr2 andb (IH1 w) (IH2 w)).
-    - exact: (congr1 negb (IH w)).
-  Qed.
-
-  Definition canonize (r : regex) : regex :=
-    from_c_regex (CC.C.canonize (to_c_regex r)).
-
-  Definition eq_regex (r s : regex) : bool :=
-    CC.C.eq_regex (to_c_regex r) (to_c_regex s).
-
-  Lemma canonize_correct_local (r : regex) (w : word) :
-    (w \in canonize r) = (w \in r).
-  Proof.
-    rewrite /canonize from_c_regex_correct.
-    have Hc : CC.C.RS.den (CC.C.canonize (to_c_regex r)) w =
-              CC.C.RS.den (to_c_regex r) w.
-    exact: (CC.canonize_correct (to_c_regex r) w).
-    rewrite Hc.
-    exact: to_c_regex_correct.
-  Qed.
+  Module Export CC := CanonicalizationCorrectness X.
 
   (*
     ------------------------------------------------------------
@@ -129,7 +64,7 @@ Module Automata (X : OSYM).
   Proof.
     elim: u q v => [|a u IH] q v //=.
     rewrite IH.
-    rewrite canonize_correct_local.
+    rewrite canonize_correct.
     exact: D_char_correct.
   Qed.
 
@@ -142,7 +77,7 @@ Module Automata (X : OSYM).
   Proof.
     move=> v.
     rewrite (delta_star_constructed_lang r (canonize r) u v).
-    rewrite canonize_correct_local.
+    rewrite canonize_correct.
     exact: (esym (D_correct u r v)).
   Qed.
 
@@ -158,7 +93,7 @@ Module Automata (X : OSYM).
     rewrite nullable_correct.
     rewrite (delta_star_constructed_lang r (canonize r) u [::]).
     rewrite cats0.
-    exact: canonize_correct_local.
+    exact: canonize_correct.
   Qed.
 
 

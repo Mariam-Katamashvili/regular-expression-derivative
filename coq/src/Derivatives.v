@@ -55,6 +55,19 @@ Module Derivatives (X : SYM).
     by rewrite IHu.
   Qed.
 
+  (* The derivative by a word commutes with ∅, +, & and ¬. *)
+  Lemma D_Empty (u : word) : D u Empty = Empty.
+  Proof. by elim: u. Qed.
+
+  Lemma D_Alt (u : word) (r s : regex) : D u (Alt r s) = Alt (D u r) (D u s).
+  Proof. by elim: u r s => [|a u IH] r s //=. Qed.
+
+  Lemma D_And (u : word) (r s : regex) : D u (And r s) = And (D u r) (D u s).
+  Proof. by elim: u r s => [|a u IH] r s //=. Qed.
+
+  Lemma D_Neg (u : word) (r : regex) : D u (Neg r) = Neg (D u r).
+  Proof. by elim: u r => [|a u IH] r //=. Qed.
+
   Lemma D_char_correct : forall a r w, (w \in D_char a r) = ((a :: w) \in r).
   Proof.
     move=> a; elim=> //=.
@@ -195,11 +208,11 @@ Module Derivatives (X : SYM).
     dlang [:: a] L =i dlang_char a L.
   Proof. by move=> w. Qed.
 
-  Theorem derivative_regular (L : language) (u : word) :
-    regular L -> regular (dlang u L).
+  (* If r denotes L, then D_u(r) denotes ∂_u(L). *)
+  Lemma dlang_den (L : language) (r : regex) (u : word) :
+    L =i den r -> dlang u L =i den (D u r).
   Proof.
-    move=> [r Hr].
-    exists (D u r) => w.
+    move=> Hr w.
     rewrite /dlang.
     (* rewrite L (u++w) using the witness r *)
     rewrite /dlang /in_mem /=.
@@ -207,6 +220,14 @@ Module Derivatives (X : SYM).
       by move: (Hr (u ++ w)); rewrite /in_mem /=.
     rewrite HL.
     by rewrite -(D_correct u r w).
+  Qed.
+
+  Theorem derivative_regular (L : language) (u : word) :
+    regular L -> regular (dlang u L).
+  Proof.
+    move=> [r Hr].
+    exists (D u r).
+    exact: dlang_den.
   Qed.
 
 End Derivatives.

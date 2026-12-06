@@ -10,9 +10,11 @@ Module Type SYM.
   Parameter A : eqType.
 End SYM.
 
-(* A plain alphabet plus an ordering on symbols. This is not part of the paper's
-   basic alphabet definition; it is only needed to sort symbols while building
-   canonical regular expressions. *)
+(* A plain alphabet plus a total order on symbols, given as a three-way
+   comparison. This is not part of the paper's basic alphabet definition; it is
+   only needed to sort symbols while building canonical regular expressions.
+   cmpA_trans and cmpA_neg make cmpA an order: without them the normal form is
+   not commutative or idempotent on sums. *)
 Module Type OSYM.
   Include SYM.
 
@@ -20,6 +22,9 @@ Module Type OSYM.
 
   Axiom cmpA_eq_axiom : forall a b, reflect (a = b)
     (if cmpA a b is Eq then true else false).
+  Axiom cmpA_trans : forall (a b c : A) (x : comparison),
+    cmpA a b = x -> cmpA b c = x -> cmpA a c = x.
+  Axiom cmpA_neg : forall a b : A, cmpA b a = CompOpp (cmpA a b).
 End OSYM.
 
 (* A finite nonempty alphabet. Enumerates all symbols exactly once. *)
@@ -43,4 +48,7 @@ Module Type OFINSYM.
 
   Axiom cmpA_eq_axiom : forall a b, reflect (a = b)
     (if cmpA a b is Eq then true else false).
+  Axiom cmpA_trans : forall (a b c : A) (x : comparison),
+    cmpA a b = x -> cmpA b c = x -> cmpA a c = x.
+  Axiom cmpA_neg : forall a b : A, cmpA b a = CompOpp (cmpA a b).
 End OFINSYM.

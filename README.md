@@ -41,13 +41,13 @@ The following table maps the main definitions, lemmas, propositions, and theorem
 
 | Paper item | Rocq formalization |
 |---|---|
-| Definition: Alphabet, words, and languages | Alphabet: `coq/src/Alphabet.v`, module types `SYM`, `OSYM`, `FINSYM`, `OFINSYM`. Words and languages: `coq/src/Languages.v`, definitions `word`, `language`. Language operations: `coq/src/Languages.v`, definitions `void`, `eps`, `atom`, `plus`, `conc`, `star`, `prod`, `compl` |
+| Definition: Alphabet, words, and languages | Alphabet: `coq/src/Alphabet.v`, module types `SYM`, `OSYM`, `FINSYM`, `OFINSYM` (the ordered ones require a total order on the symbols: `cmpA_eq_axiom`, `cmpA_trans`, `cmpA_neg`). Words and languages: `coq/src/Languages.v`, definitions `word`, `language`. Language operations: `coq/src/Languages.v`, definitions `void`, `eps`, `atom`, `plus`, `conc`, `star`, `prod`, `compl` |
 | Definition: (Restricted) Regular Expressions | `coq/src/RegexSemantics.v`, inductive definition `regex`; definition `restricted_regex` |
 | Definition: Semantic interpretation | `coq/src/RegexSemantics.v`, definition `den`; language-side definitions imported from `coq/src/Languages.v`: `void`, `eps`, `atom`, `plus`, `conc`, `star`, `prod`, `compl` |
 | Definition: Nullable regular expressions | `coq/src/Nullable.v`, definitions `has_eps`, `nu`; proofs `nullable_correct`, `mem_nu` |
 | Definition: Semantic equivalence | `coq/src/RegexSemantics.v`, definitions `lang_eq`, `re_equiv`, `semantic_equiv`; proofs `lang_eq_refl`, `lang_eq_sym`, `lang_eq_trans`, `re_equiv_refl`, `re_equiv_sym`, `re_equiv_trans` |
-| Definition: Similarity (`~`) | `coq/src/Canonicalization.v`, definitions `nf`, `similar`; normalization definitions `mkPlus`, `mkConc`, `mkStar`, `mkAnd`, `mkNot`, `canonize`, `eq_regex` |
-| Lemma: Canonicalization/Normalization | `coq/src/CanonicalizationCorrectness.v`, theorem/proof `similar_iff_nf_eq`; supporting proofs `eq_regex_sound`, `eq_regex_refl`, `eq_regex_complete` |
+| Definition: Similarity (`~`) | `coq/src/Canonicalization.v`, definitions `nf`, `similar` (`r ~ s` is defined as `nf r = nf s`); normalization definitions `mkPlus`, `mkConc`, `mkStar`, `mkAnd`, `mkNot`, `canonize`. Structural equality `eq_regex` (which makes `regex` an `eqType`) and the sum of a list `mkPlus_list` are in `coq/src/RegexSemantics.v` |
+| Lemma: Canonicalization/Normalization | `coq/src/CanonicalizationCorrectness.v`, theorem `similar_iff_nf_eq`; supporting proofs `eq_regex_sound`, `eq_regex_refl`, `eq_regex_complete`, `eq_regexP` in `coq/src/RegexSemantics.v`. Laws of the Definition proved for `nf`, in `coq/src/CanonicalizationLaws.v`: `~` is an equivalence (`similar_refl`, `similar_sym`, `similar_trans`) and a congruence (`similar_Alt`, `similar_Seq`, `similar_And`, `similar_Star`, `similar_Neg`); `+` is idempotent, commutative and associative (`similar_AltI`, `similar_AltC`, `similar_AltA`); `r + ∅ ~ r` (`similar_Alt0`), `ε·r ~ r` (`similar_Seq1`), `∅·r ~ ∅` (`similar_Seq0`). Supporting proofs: `cmpR` is a total order (`cmpR_refl`, `cmpR_neg`, `cmpR_trans`), `dedup_sortR_eq`, `mkPlusC`, `mkPlusA`, and normal forms are well-formed (`wf`, `wf_nf`). The other laws (`r·ε ~ r`, `r·∅ ~ ∅`, associativity of `·`, the laws for `*`, `&` and `¬¬`), and that `nf r = nf s` implies `r ~ s` for the least congruence of the Definition, are todo |
 | Lemma: Soundness of normalization | `coq/src/CanonicalizationCorrectness.v`, theorem/proof `similar_sound`; supporting proof `canonize_correct` |
 
 ### Section 3: Fuzzy Relations and T-Similarity
@@ -69,7 +69,7 @@ The following table maps the main definitions, lemmas, propositions, and theorem
 | Theorem 3.1(1): `R^E(r1,r2) ≤ R^L(L(r1),L(r2))` | `coq/src/SimilarityRelations.v`, theorem `RE_le_RLT` (on all of E, for every T-norm; left-continuity is not used); supporting proofs `RwT_cat`, `RE_witness_degenerate`, `RE_witness`, `RE_le_hausRwT` |
 | Theorem 3.1(2): `R^L` as a sup of `R^E` over equivalent expressions | todo |
 | Theorem 3.1, "moreover": `R^E(r1,r2) ≥ μ` gives `L^μ(r1) = L^μ(r2)` when `R` is Gödelian or `μ ⊗ μ = μ` | `coq/src/SimilarityRelations.v`, theorem `RE_cut_fuzzy_den_eq` (on all of E); supporting proofs `RwT_cut_equivalence`, `fuzzy_den_sub` |
-| Lemma: Finite Syntactic Similarity | `coq/src/SimilarityRelations.v`, theorem `RE_nonzero_finite`; definition `sym_seqs`; supporting proofs `sym_seqs_complete`, `In_map_mem`, `RE_pos_skel_of` |
+| Lemma: Finite Syntactic Similarity | `coq/src/SimilarityRelations.v`, theorem `RE_nonzero_finite`; definition `sym_seqs`; supporting proofs `sym_seqs_complete`, `RE_pos_skel_of`, and `In_map_mem` in `coq/src/Languages.v` |
 
 ### Section 4: Derivatives and their Fuzzification
 
@@ -78,10 +78,10 @@ The following table maps the main definitions, lemmas, propositions, and theorem
 | Definition: Semantic derivative `∂_a(L)`, `∂_u(L)` | `coq/src/Derivatives.v`, definitions `dlang_char`, `dlang`; proofs `dlang_nil`, `dlang_cat`, `dlang_correct`, `dlang_charE` |
 | Definition: Syntactic derivative `D_a(r)`, `D_u(r)` | `coq/src/Derivatives.v`, definitions `D_char`, `D`; proofs `D_nil`, `D_cat` |
 | Theorem 4.1(1): `u ∈ L(r)` iff `ε ∈ D_u(r)` | `coq/src/Derivatives.v`, theorem `D_eps_correct`; nullability form `D_nullable` (`has_eps (D u r) = (u \in r)`) |
-| Theorem 4.1(2): `∂_u(L)` is regular | `coq/src/Derivatives.v`, theorem `derivative_regular` |
+| Theorem 4.1(2): `∂_u(L)` is regular | `coq/src/Derivatives.v`, theorem `derivative_regular`; supporting proof `dlang_den` |
 | Theorem 4.1(3): `L(D_u(r)) = ∂_u(L(r))` | `coq/src/Derivatives.v`, theorem `D_correct`; supporting proof `D_char_correct` |
-| Theorem 4.1(4): syntactic finiteness up to canonicalization | todo |
-| Theorem 4.1(5): semantic finiteness | todo |
+| Theorem 4.1(4): syntactic finiteness up to canonicalization | `coq/src/CanonicalizationLaws.v`, theorem `D_finite`: a finite list contains `nf (D u r)` for every word `u` (for a totally ordered alphabet, which `nf` needs; the alphabet need not be finite). The list is `D_candidates r`, with `D_candidates_complete`. It rests on `coq/src/DerivativeFiniteness.v`: definition `D_reprs` and theorem `D_reprs_complete` (every `D u r` is similar to an element of `D_reprs r`, for every relation that is an equivalence, a congruence, makes `+` idempotent, commutative and associative, and satisfies `r + ∅ ~ r`, `ε·r ~ r`, `∅·r ~ ∅`); supporting proofs `D_Seq_shape`, `D_Star_shape`, `sum_set`, `D_Seq_Empty`, `D_Seq_Eps`, and `D_Empty`, `D_Alt`, `D_And`, `D_Neg` in `coq/src/Derivatives.v` |
+| Theorem 4.1(5): semantic finiteness | `coq/src/DerivativeFiniteness.v`, theorem `dlang_finite`: for a regular `L`, a finite list of expressions contains, for every word `u`, one that denotes `∂_u(L)` (for every alphabet, no order needed); supporting proof `D_reprs_equiv` (`D_reprs_complete` for semantic equivalence) |
 | Definition 4.4: `μ`-fuzzy semantic derivative `∂_a^μ(L)` | `coq/src/FuzzyDerivatives.v`, definition `fdlang_char` |
 | Definition 4.5: `μ`-fuzzy syntactic derivative `D_a^μ(r)` | `coq/src/FuzzyDerivatives.v`, definition `Dmu_char` (a finite sum `sum_re` over the alphabet and `RE_candidates`); membership lemma `Dmu_charP` |
 | Definition 4.6: `μ`-fuzzy semantic derivative by a word `∂_u^μ(L)` | `coq/src/FuzzyDerivatives.v`, definition `fdlang` |
@@ -130,7 +130,7 @@ The following table maps the main definitions, lemmas, propositions, and theorem
 | Single-symbol derivative correctness | `tex/sections/derivative_regex_reglanguages.tex` | `coq/src/Derivatives.v`, `D_char_correct` |
 | Semantic-syntactic correspondence for classical derivatives | `tex/sections/derivative_regex_reglanguages.tex` | `coq/src/Derivatives.v`, `D_correct` |
 | Regularity preservation for classical derivatives | `tex/sections/derivative_regex_reglanguages.tex` | `coq/src/Derivatives.v`, `regular`, `derivative_regular` |
-| Finiteness of classical derivative languages | `tex/sections/derivative_regex_reglanguages.tex` | todo — proved only in paper and yet to be formalized |
+| Finiteness of classical derivative languages | `tex/sections/derivative_regex_reglanguages.tex` | `coq/src/DerivativeFiniteness.v`, `dlang_finite`; up to canonicalization: `coq/src/CanonicalizationLaws.v`, `D_finite` |
 | Derivative DFA states `[D_u(r)]` | `tex/sections/automata_construction.tex` | `coq/src/Automata.v`, `constructed_dfa`; `coq/src/AutomataConstruction.v`, `state`, `construct_dfa` |
 | DFA transition `δ(q,a)=[D_a(q)]` | `tex/sections/automata_construction.tex` | `coq/src/Automata.v`, `constructed_dfa`; `coq/src/AutomataConstruction.v`, `canonical_derivative`, `step` |
 | Initial DFA state `[r]` | `tex/sections/automata_construction.tex` | `coq/src/Automata.v`, `constructed_dfa`; `coq/src/AutomataConstruction.v`, `construct_dfa` |

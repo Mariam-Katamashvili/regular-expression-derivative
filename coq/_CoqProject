@@ -3,13 +3,15 @@ src/Languages.v
 src/Alphabet.v
 src/RegexSemantics.v
 src/Nullable.v
-src/Canonicalization.v
-src/ExamplesCanonicize.v
 src/Derivatives.v
 src/DerivativeExamples.v
+src/DerivativeFiniteness.v
+src/Canonicalization.v
+src/ExamplesCanonicize.v
 src/SimilarityRelations.v
 src/FuzzyDerivatives.v
 src/CanonicalizationCorrectness.v
+src/CanonicalizationLaws.v
 src/Automata.v
 src/AutomataConstruction.v
 src/AutomataExample.v

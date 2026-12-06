@@ -26,6 +26,15 @@ Module BoolSym <: OSYM.
   Proof.
     by case; case; constructor.
   Qed.
+
+  Lemma cmpA_trans : forall (a b c : A) (x : comparison),
+      cmpA a b = x -> cmpA b c = x -> cmpA a c = x.
+  Proof.
+    by case; case; case; case; simpl; try congruence.
+  Qed.
+
+  Lemma cmpA_neg : forall a b : A, cmpA b a = CompOpp (cmpA a b).
+  Proof. by case; case. Qed.
 End BoolSym.
 
 Module C := Canonicalization BoolSym.

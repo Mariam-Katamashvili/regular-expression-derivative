@@ -12,7 +12,6 @@ Unset Printing Implicit Defensive.
 Module CanonicalizationCorrectness (X : OSYM).
   Import X.
 
-  Module Export RS := RegexSemantics X.
   Module Export C  := Canonicalization X.
 
   (* Basic language facts used to justify the normalization rules for
@@ -25,21 +24,6 @@ Module CanonicalizationCorrectness (X : OSYM).
     apply/negP => H.
     have [u [v [_ [_ Hv]]]] := Languages.concP (A:=A) H.
     by rewrite /pred0 in Hv.
-  Qed.
-
-  Lemma conc_eps_l (L : language) :
-    Languages.conc (A:=A) (Languages.eps (A:=A)) L =i L.
-  Proof.
-    move=> w; apply/idP/idP.
-    - move=> H; have [u [v [Huv [Hu Hv]]]] := Languages.concP (A:=A) H.
-      move: Hu; rewrite /Languages.eps.
-      move/eqP => Hu; subst u.
-      by rewrite cat0s in Huv; subst v.
-    - move=> Hw.
-      apply: (Languages.concP_inv (A:=A)).
-      exists [::], w; split; first by [].
-      split; first by rewrite /Languages.eps eqxx.
-      exact Hw.
   Qed.
 
   Lemma conc_eps_r (L : language) :
@@ -629,43 +613,6 @@ Module CanonicalizationCorrectness (X : OSYM).
     - (* Neg *)
       rewrite (mkNot_correct (canonize r) w).
       exact: ((RS.re_equiv_Neg IH) w).
-  Qed.
-
-  (* If the executable structural equality test returns true, the two regexes
-     are literally the same Coq value. *)
-  Lemma eq_regex_sound : forall r s, eq_regex r s -> r = s.
-  Proof.
-    elim=> [| |a |r1 IH1 r2 IH2 |r1 IH1 r2 IH2 |r IH |r1 IH1 r2 IH2 |r IH]
-          [| |b |s1 s2 |s1 s2 |s |s1 s2 |s] //= H.
-    - by move/eqP: H => ->.
-    - move/andP: H => [H1 H2].
-      have -> : r1 = s1 := IH1 _ H1.
-      have -> : r2 = s2 := IH2 _ H2.
-      by [].
-    - move/andP: H => [H1 H2].
-      have -> : r1 = s1 := IH1 _ H1.
-      have -> : r2 = s2 := IH2 _ H2.
-      by [].
-    - by have -> : r = s := IH _ H.
-    - move/andP: H => [H1 H2].
-      have -> : r1 = s1 := IH1 _ H1.
-      have -> : r2 = s2 := IH2 _ H2.
-      by [].
-    - by have -> : r = s := IH _ H.
-  Qed.
-
-  (* Every regex is structurally equal to itself according to eq_regex. *)
-  Lemma eq_regex_refl : forall r, eq_regex r r.
-  Proof.
-    elim=> [| |a |r1 IH1 r2 IH2 |r1 IH1 r2 IH2 |r IH |r1 IH1 r2 IH2 |r IH] /=;
-      by rewrite ?eqxx ?IH ?IH1 ?IH2.
-  Qed.
-
-  (* Literal Coq equality implies that the executable equality test succeeds. *)
-  Lemma eq_regex_complete : forall r s, r = s -> eq_regex r s.
-  Proof.
-    move=> r s ->.
-    exact: eq_regex_refl.
   Qed.
 
   (* Canonicalization/Normalization:

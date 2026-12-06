@@ -183,7 +183,7 @@ Definition pretty_edges (M : dfa) : seq pretty_edge :=
 
 Definition outgoing_from (q : state) (M : dfa) : seq labeled_target :=
   map (fun t => (transition_symbol t, target_state t))
-      (filter (fun t => regex_eqb (source_state t) q) (delta M)).
+      (filter (fun t => eq_regex (source_state t) q) (delta M)).
 
 Definition grouped_edges (M : dfa) : seq state_block :=
   map (fun q => (q, outgoing_from q M)) (Q M).
@@ -191,7 +191,7 @@ Definition grouped_edges (M : dfa) : seq state_block :=
 Fixpoint insert_label (q : state) (a : A) (acc : seq target_labels)
     {struct acc} : seq target_labels :=
   if acc is (q'', labels) :: acc' then
-    if regex_eqb q q'' then (q'', rcons labels a) :: acc'
+    if eq_regex q q'' then (q'', rcons labels a) :: acc'
     else (q'', labels) :: insert_label q a acc'
   else [:: (q, [:: a])].
 
@@ -199,7 +199,7 @@ Fixpoint collect_by_target_acc (outs : seq labeled_target) (acc : seq target_lab
     {struct outs} : seq target_labels :=
   if outs is (a, q') :: outs' then
     let acc' :=
-      if has (fun p => regex_eqb q' p.1) acc then insert_label q' a acc
+      if has (fun p => eq_regex q' p.1) acc then insert_label q' a acc
       else rcons acc (q', [:: a])
     in
     collect_by_target_acc outs' acc'
@@ -236,7 +236,7 @@ Definition compact_grouped_edges (M : dfa) : seq pretty_state_block :=
 
 Fixpoint state_index_from (q : state) (Qs : seq state) (i : nat) : nat :=
   if Qs is q' :: Qs' then
-    if regex_eqb q q' then i else state_index_from q Qs' i.+1
+    if eq_regex q q' then i else state_index_from q Qs' i.+1
   else i.
 
 Definition state_index (M : dfa) (q : state) : nat :=

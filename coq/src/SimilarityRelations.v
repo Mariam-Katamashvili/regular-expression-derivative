@@ -1388,13 +1388,6 @@ Module SimilarityRelations (X : SYM).
         apply: allpairs_f; [exact: alphabet_complete | exact: IH].
       Qed.
 
-      Lemma In_map_mem (T1 : eqType) (T2 : Type) (f : T1 -> T2) (x : T1) (l : seq T1) :
-        x \in l -> List.In (f x) (map f l).
-      Proof.
-        elim: l => [|y l IH]; first by rewrite in_nil.
-        rewrite in_cons /= => /orP [/eqP ->|/IH H]; by [left|right].
-      Qed.
-
       (* the expressions with the skeleton of r: every s with R^E(s,r) <> 0
          is one of them *)
       Definition RE_candidates (r : regex) : seq regex :=
